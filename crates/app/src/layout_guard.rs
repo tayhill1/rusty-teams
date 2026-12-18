@@ -802,7 +802,7 @@ mod frames {
     ) -> (gpui_kit::AnyWindowHandle, Entity<AppState>) {
         cx.update(gpui_kit::init);
         cx.update(|cx| {
-            crate::theme::apply(cx);
+            crate::theme::apply(cx, Default::default());
             bind_keys(cx);
             let store = Store::open_in_memory().expect("in-memory store");
             demo::seed(&store);
@@ -4488,7 +4488,7 @@ mod frames {
     #[gpui_kit::test]
     fn count_badge_text_sits_in_the_centre_of_its_circle(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        cx.update(crate::theme::apply);
+        cx.update(|cx| crate::theme::apply(cx, Default::default()));
         let (_, visual) = cx.add_window_view(|_, _| BadgeSamples);
         collect(visual, None);
         let mut found = Vec::new();

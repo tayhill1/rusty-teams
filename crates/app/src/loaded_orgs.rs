@@ -381,6 +381,8 @@ impl MainRoot {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> MainRoot {
+        #[cfg(windows)]
+        crate::active_appearance::bind_backdrop(window, cx);
         let orgs = handle(cx).expect("loaded orgs are installed before the main window");
         let state = orgs.read(cx).shown().clone();
         let shell = cx.new(|cx| AppShell::new(state.clone(), open_target, startup, window, cx));

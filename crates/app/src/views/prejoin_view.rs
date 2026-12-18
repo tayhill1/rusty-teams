@@ -578,7 +578,8 @@ impl Render for PrejoinView {
             .items_center()
             .justify_center()
             .rounded(px(10.))
-            .bg(theme::surface())
+            .bg(theme::glass::panel())
+            .shadow(theme::glass::rim())
             .overflow_hidden()
             .child(
                 v_flex()

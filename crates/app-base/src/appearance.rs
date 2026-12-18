@@ -1,5 +1,6 @@
 use store::Store;
 
+use crate::theme::glass::Transparency;
 use crate::theme::{self, ColorScheme, Shade};
 
 const META_KEY: &str = "appearance.settings";
@@ -7,6 +8,8 @@ const COLOR_SCHEME_KEY: &str = "color_scheme";
 const APP_ICON_KEY: &str = "app_icon";
 const THEME_KEY: &str = "theme";
 const ZOOM_KEY: &str = "zoom";
+const TRANSPARENCY_KEY: &str = "glass_transparency";
+const BLUR_KEY: &str = "glass_blur";
 pub const ZOOM_STEPS: [f32; 14] = [
     0.5, 0.67, 0.75, 0.8, 0.9, 1., 1.1, 1.25, 1.5, 1.75, 2., 2.5, 3., 4.,
 ];
@@ -105,6 +108,8 @@ pub struct SystemTheme {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AppearanceSettings {
     pub color_scheme: &'static ColorScheme,
+    pub transparency: Transparency,
+    pub blur: bool,
     pub app_icon: AppIcon,
     pub theme: ThemeChoice,
     pub zoom: f32,
@@ -114,9 +119,21 @@ impl Default for AppearanceSettings {
     fn default() -> Self {
         AppearanceSettings {
             color_scheme: theme::default_scheme(),
+            transparency: Transparency::default(),
+            blur: false,
             app_icon: AppIcon::default(),
             theme: ThemeChoice::default(),
             zoom: DEFAULT_ZOOM,
+        }
+    }
+}
+
+impl AppearanceSettings {
+    pub fn shade(self, system: SystemTheme) -> Shade {
+        if system.high_contrast && self.color_scheme.is_glass() {
+            Shade::HighContrast
+        } else {
+            self.theme.shade(system)
         }
     }
 }
@@ -187,13 +204,23 @@ pub fn save(store: &Store, settings: &AppearanceSettings) {
 }
 
 fn serialize(settings: &AppearanceSettings) -> String {
-    format!(
+    let mut record = format!(
         "{COLOR_SCHEME_KEY}={}\n{APP_ICON_KEY}={}\n{THEME_KEY}={}\n{ZOOM_KEY}={}",
         settings.color_scheme.id,
         settings.app_icon.key(),
         settings.theme.key(),
-        settings.zoom
-    )
+        settings.zoom,
+    );
+    if settings.transparency != Transparency::default() {
+        record.push_str(&format!(
+            "\n{TRANSPARENCY_KEY}={}",
+            settings.transparency.percent()
+        ));
+    }
+    if settings.blur {
+        record.push_str(&format!("\n{BLUR_KEY}=true"));
+    }
+    record
 }
 
 fn parse(text: &str) -> AppearanceSettings {
@@ -215,6 +242,14 @@ fn parse(text: &str) -> AppearanceSettings {
                     settings.theme = choice;
                 }
             }
+            Some((TRANSPARENCY_KEY, value)) => {
+                if let Some(choice) = value.parse().ok().and_then(Transparency::from_percent) {
+                    settings.transparency = choice;
+                }
+            }
+            Some((BLUR_KEY, value)) => {
+                settings.blur = value == "true";
+            }
             Some((ZOOM_KEY, value)) => {
                 if let Ok(zoom) = value.parse::<f32>() {
                     settings.zoom = nearest_zoom_step(zoom);
@@ -231,9 +266,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_are_the_rusty_teams_look() {
+    fn defaults_use_dark_rusty_teams_and_the_original_app_icon() {
         let settings = AppearanceSettings::default();
-        assert_eq!(settings.color_scheme.id, "rusty-teams");
+        assert_eq!(settings.color_scheme, theme::default_scheme());
+        assert!(!settings.blur);
         assert_eq!(settings.app_icon, AppIcon::RustyTeams);
         assert_eq!(settings.theme, ThemeChoice::Dark);
         assert_eq!(settings.zoom, 1.);
@@ -243,6 +279,8 @@ mod tests {
     fn round_trips_every_field() {
         let settings = AppearanceSettings {
             color_scheme: theme::SCHEMES[1],
+            transparency: Transparency::from_percent(45).unwrap(),
+            blur: true,
             app_icon: AppIcon::RustyTeams,
             theme: ThemeChoice::FollowOperatingSystem,
             zoom: 1.25,
@@ -264,17 +302,74 @@ mod tests {
     }
 
     #[test]
+    fn glass_transparency_is_bounded_and_old_profiles_keep_their_scheme() {
+        let legacy = parse("color_scheme=rusty-teams\ntheme=light");
+        assert_eq!(legacy.color_scheme.id, "rusty-teams");
+        assert_eq!(legacy.transparency.percent(), 65);
+        assert!(!serialize(&legacy).contains("glass_"));
+        for value in ["-1", "50", "255", "broken"] {
+            assert_eq!(
+                parse(&format!("glass_transparency={value}")).transparency,
+                Transparency::default()
+            );
+        }
+        for transparency in Transparency::OPTIONS {
+            let settings = AppearanceSettings {
+                transparency,
+                ..Default::default()
+            };
+            assert_eq!(parse(&serialize(&settings)), settings);
+        }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn glass_respects_system_high_contrast_even_with_an_explicit_shade() {
+        let system = SystemTheme {
+            dark: true,
+            high_contrast: true,
+        };
+        for theme in ThemeChoice::ALL {
+            let settings = AppearanceSettings {
+                color_scheme: theme::scheme_by_id("clear-glass").unwrap(),
+                theme,
+                ..Default::default()
+            };
+            assert_eq!(settings.shade(system), Shade::HighContrast);
+        }
+    }
+
+    #[test]
     fn persists_in_store() {
         let store = Store::open_in_memory().unwrap();
         assert_eq!(load(&store), AppearanceSettings::default());
         let changed = AppearanceSettings {
             color_scheme: theme::scheme_by_id("teams").unwrap(),
+            transparency: Transparency::from_percent(0).unwrap(),
+            blur: true,
             app_icon: AppIcon::RustyTeams,
             theme: ThemeChoice::Light,
             zoom: 0.9,
         };
         save(&store, &changed);
         assert_eq!(load(&store), changed);
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn opting_into_glass_preserves_the_selected_shade_and_zoom() {
+        let store = Store::open_in_memory().unwrap();
+        let previous = "color_scheme=rusty-teams\ntheme=light\nzoom=1.25";
+        store.set_meta(META_KEY, previous).unwrap();
+        let mut settings = load(&store);
+        assert_eq!(settings.color_scheme.id, "rusty-teams");
+        settings.color_scheme = theme::scheme_by_id("clear-glass").unwrap();
+        settings.blur = true;
+        save(&store, &settings);
+        let updated = load(&store);
+        assert_eq!(updated, settings);
+        assert_eq!(updated.theme, ThemeChoice::Light);
+        assert_eq!(updated.zoom, 1.25);
     }
 
     #[test]

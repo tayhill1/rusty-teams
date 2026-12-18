@@ -1394,7 +1394,8 @@ impl Render for CalendarView {
             .min_w_0()
             .h_full()
             .rounded(px(10.))
-            .bg(theme::surface())
+            .bg(theme::glass::panel())
+            .shadow(theme::glass::rim())
             .overflow_hidden()
             .when(show_picker, |row| {
                 row.child(calendar_picker::render(&self.state, cx))

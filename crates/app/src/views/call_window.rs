@@ -62,6 +62,8 @@ pub struct CallWindowView {
 
 impl CallWindowView {
     pub fn new(app: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        #[cfg(windows)]
+        crate::active_appearance::bind_backdrop(window, cx);
         let app_subscription = cx.observe(&app, |_, _, cx| cx.notify());
         let media_subscription = app
             .read(cx)
@@ -184,7 +186,7 @@ impl CallWindowView {
         TitleBar::new()
             .h(px(TITLE_BAR_HEIGHT))
             .border_b_0()
-            .bg(theme::background())
+            .bg(theme::glass::title_bar())
             .on_close_window(move |_, window, cx| {
                 leave_or_dismiss(&app, cx);
                 window.remove_window();
@@ -300,8 +302,7 @@ impl Render for CallWindowView {
             .track_focus(&self.focus)
             .relative()
             .size_full()
-            .bg(theme::background())
-            .window_corners(window, cx)
+            .window_surface(window, cx)
             .text_color(theme::text())
             .text_size(px(14.))
             .on_action(call_action::<ToggleCallMute>(

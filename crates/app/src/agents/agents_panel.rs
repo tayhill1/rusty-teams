@@ -236,7 +236,7 @@ mod tests {
         let _reset = ResetLocale;
         cx.update(|cx| {
             gpui_kit::init(cx);
-            crate::theme::apply(cx);
+            crate::theme::apply(cx, Default::default());
         });
         let store = Arc::new(Store::open_in_memory().expect("in-memory store"));
         let mode = Mode {

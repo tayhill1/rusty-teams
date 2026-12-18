@@ -1050,7 +1050,7 @@ impl SidebarView {
             .items_center()
             .rounded(px(8.))
             .cursor_pointer()
-            .when(selected, |row| row.bg(theme::surface_raised()))
+            .when(selected, |row| row.bg(theme::glass::selected()))
             .when(!selected, |row| row.hover(|row| row.bg(theme::row_hover())))
             .child(symbol(glyph, QUICK_ICON_SIZE, theme::text_soft()))
             .child(
@@ -1281,7 +1281,7 @@ impl SidebarView {
             .items_center()
             .rounded(px(8.))
             .cursor_pointer()
-            .when(selected, |row| row.bg(theme::surface_raised()))
+            .when(selected, |row| row.bg(theme::glass::selected()))
             .when(!selected, |row| row.hover(|row| row.bg(theme::row_hover())))
             .on_drag(dragged, |dragged, _, _, cx| {
                 let title = dragged.title.clone();
@@ -1569,7 +1569,7 @@ impl SidebarView {
             .items_center()
             .rounded(px(8.))
             .cursor_pointer()
-            .when(selected, |row| row.bg(theme::surface_raised()))
+            .when(selected, |row| row.bg(theme::glass::selected()))
             .when(!selected, |row| row.hover(|row| row.bg(theme::row_hover())))
             .child(if compact {
                 team_avatar(team_photo, &team.name, &team.id, 20., 5.)
@@ -1886,7 +1886,7 @@ impl SidebarView {
             .items_center()
             .rounded(px(8.))
             .cursor_pointer()
-            .when(is_selected, |row| row.bg(theme::surface_raised()))
+            .when(is_selected, |row| row.bg(theme::glass::selected()))
             .when(!is_selected, |row| {
                 row.hover(|row| row.bg(theme::row_hover()))
             })
@@ -2488,7 +2488,8 @@ impl Render for SidebarView {
             .w_full()
             .h_full()
             .flex_none()
-            .bg(theme::surface())
+            .bg(theme::glass::panel())
+            .shadow(theme::glass::rim())
             .rounded(px(10.))
             .overflow_hidden()
             .children(header)

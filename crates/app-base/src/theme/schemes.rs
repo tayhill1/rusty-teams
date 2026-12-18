@@ -99,6 +99,10 @@ pub struct ColorScheme {
 }
 
 impl ColorScheme {
+    pub fn is_glass(&self) -> bool {
+        self.id == CLEAR_GLASS.id
+    }
+
     pub fn palette(&self, shade: Shade) -> &Palette {
         match shade {
             Shade::Dark => &self.dark,
@@ -414,6 +418,95 @@ pub const HIGH_CONTRAST: Palette = Palette {
     ..DARK_BASE
 };
 
+const GLASS_AVATARS: [u32; 6] = [0x5263ae, 0x176d78, 0x925579, 0x3762a0, 0x6953a1, 0x22685a];
+
+// The desktop supplies the hue in Clear Glass. These neutral reference colors
+// also provide the fully opaque fallback for Windows with effects disabled.
+const CLEAR_GLASS: ColorScheme = ColorScheme {
+    id: "clear-glass",
+    name: "Clear Glass",
+    dark: Palette {
+        background: 0x101315,
+        surface: 0x171b1d,
+        reply_surface: 0x202427,
+        row_hover: 0x282e31,
+        surface_raised: 0x303639,
+        popup: 0x353b3e,
+        popup_hover: 0x454c50,
+        popup_nested: 0x41474a,
+        popup_nested_hover: 0x52595d,
+        border: 0x62696b,
+        border_strong: 0x8b9295,
+        foreground: 0xffffff,
+        text_strong: 0xffffff,
+        text_soft: 0xf9fbfc,
+        text_muted: 0xecf0f2,
+        text_faint: 0xd8dfe2,
+        accent: 0xd6ebff,
+        accent_text: 0xf2f9ff,
+        accent_soft: 0xe5f2ff,
+        accent_strong: 0xb5dcff,
+        on_accent: 0x17212b,
+        bubble_own: 0x34404c,
+        bubble_other: 0x202427,
+        reaction_on_own: 0x385982,
+        mention_background: 0x19455b,
+        mention_background_own: 0x17405a,
+        own_meta: 0xf4f8fb,
+        own_read: 0xe0f4ff,
+        drop_background: 0x75ecff26,
+        selection: 0x50cde361,
+        rule_own: 0xb3c0cc,
+        badge_muted: 0x425a76,
+        toast_mention: 0x18314a,
+        green: 0x40e3b0,
+        meeting_avatar: 0x6157b4,
+        bot_avatar: 0x136b96,
+        avatar_palette: GLASS_AVATARS,
+        ..RUSTY_TEAMS.dark
+    },
+    light: Palette {
+        background: 0xdde1e3,
+        surface: 0xf1f4f5,
+        surface_raised: 0xe7ecef,
+        row_hover: 0xe0e5e8,
+        popup: 0xfcfdfd,
+        popup_hover: 0xe1e7eb,
+        popup_nested: 0xffffff,
+        popup_nested_hover: 0xe9eef1,
+        reply_surface: 0xf9fbfc,
+        border: 0xc3d5eb,
+        border_strong: 0x97b3cd,
+        foreground: 0x0c1013,
+        text_strong: 0x101519,
+        text_soft: 0x181e22,
+        text_muted: 0x222b30,
+        text_faint: 0x303a41,
+        accent: 0x275479,
+        accent_text: 0x123d60,
+        accent_soft: 0x153957,
+        accent_strong: 0x113653,
+        on_accent: 0xffffff,
+        bubble_own: 0xdbe7f2,
+        bubble_other: 0xf5f7f8,
+        reaction_on_own: 0xabd8f5,
+        mention_background: 0xd7ecfa,
+        mention_background_own: 0xaddaf1,
+        own_meta: 0x253642,
+        own_read: 0x005974,
+        drop_background: 0x0069871c,
+        selection: 0x007caa38,
+        rule_own: 0x9bbfdc,
+        badge_muted: 0xb7cce0,
+        toast_mention: 0xd9ecfc,
+        avatar_palette: GLASS_AVATARS,
+        ..RUSTY_TEAMS.light
+    },
+};
+
+#[cfg(windows)]
+pub const SCHEMES: [&ColorScheme; 3] = [&RUSTY_TEAMS, &TEAMS, &CLEAR_GLASS];
+#[cfg(not(windows))]
 pub const SCHEMES: [&ColorScheme; 2] = [&RUSTY_TEAMS, &TEAMS];
 
 static ACTIVE_SCHEME: AtomicUsize = AtomicUsize::new(0);
@@ -513,8 +606,10 @@ mod tests {
     }
 
     #[test]
-    fn rusty_teams_is_the_default() {
+    fn clear_glass_is_opt_in_on_windows() {
         assert_eq!(default_scheme().id, "rusty-teams");
+        assert_eq!(scheme_by_id("clear-glass").is_some(), cfg!(windows));
+        assert_eq!(scheme_by_id("rusty-teams"), Some(&RUSTY_TEAMS));
         assert_eq!(scheme_by_id("teams"), Some(&TEAMS));
         assert_eq!(scheme_by_id("solarized"), None);
     }
@@ -647,7 +742,7 @@ mod tests {
         set_thread_shade(Some(Shade::HighContrast));
         assert_eq!(active_palette(), &HIGH_CONTRAST);
         set_thread_scheme(Some("unknown"));
-        assert_eq!(active_scheme().id, "rusty-teams");
+        assert_eq!(active_scheme(), default_scheme());
         set_thread_scheme(None);
         set_thread_shade(None);
     }

@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Color scheme
     color_scheme_detail: The colors to use for Rusty Teams
+    glass_transparency: "Window transparency"
+    glass_transparency_detail: "Choose how much of the desktop shows through the glass."
+    glass_blur: "Blur background"
+    glass_blur_detail: "Soften windows and wallpaper behind the glass."
     theme: Theme
     theme_detail: The theme to use for Teams
     theme_follow_os: Follow operating system theme

@@ -27,9 +27,29 @@ pub fn install(store: &Store, cx: &mut App) {
     let settings = appearance::load(store);
     let system = system_theme(cx.window_appearance());
     theme::set_active_scheme(settings.color_scheme.id);
-    theme::set_active_shade(settings.theme.shade(system));
+    theme::set_active_shade(settings.shade(system));
     zoom::set_factor(settings.zoom);
     cx.set_global(ActiveAppearance { settings, system });
+}
+
+/// Only regular content windows opt in. Notifications and screen-share overlays
+/// use their own transparent windows and must keep their original composition.
+#[cfg(windows)]
+pub fn bind_backdrop(window: &mut Window, cx: &mut App) {
+    let backdrop = |cx: &App| {
+        let appearance = current(cx);
+        appearance.transparency.backdrop(appearance.blur)
+    };
+    let applied = std::cell::Cell::new(backdrop(cx));
+    window.set_background_appearance(applied.get());
+    window
+        .observe_global::<ActiveAppearance>(cx, move |window, cx| {
+            let next = backdrop(cx);
+            if applied.replace(next) != next {
+                window.set_background_appearance(next);
+            }
+        })
+        .detach();
 }
 
 pub fn current(cx: &App) -> AppearanceSettings {
@@ -52,12 +72,12 @@ fn store_settings(settings: AppearanceSettings, store: &Store, cx: &mut App) {
 
 fn restyle(cx: &mut App) {
     let active = cx.global::<ActiveAppearance>();
-    let shade = active.settings.theme.shade(active.system);
+    let shade = active.settings.shade(active.system);
     let scheme = active.settings.color_scheme.id;
     if theme::scheme().id != scheme || theme::shade() != shade {
         theme::set_active_scheme(scheme);
         theme::set_active_shade(shade);
-        theme::apply(cx);
+        theme::apply(cx, current(cx).transparency);
     }
     cx.refresh_windows();
 }
@@ -69,6 +89,27 @@ pub fn set_color_scheme(scheme: &'static ColorScheme, store: &Store, cx: &mut Ap
     };
     store_settings(settings, store, cx);
     restyle(cx);
+}
+
+pub fn set_transparency(transparency: theme::glass::Transparency, store: &Store, cx: &mut App) {
+    let settings = AppearanceSettings {
+        transparency,
+        ..current(cx)
+    };
+    store_settings(settings, store, cx);
+    theme::apply(cx, transparency);
+}
+
+pub fn set_glass_blur(blur: bool, store: &Store, cx: &mut App) {
+    store_settings(
+        AppearanceSettings {
+            blur,
+            ..current(cx)
+        },
+        store,
+        cx,
+    );
+    cx.refresh_windows();
 }
 
 pub fn set_theme(choice: ThemeChoice, store: &Store, cx: &mut App) {
@@ -155,8 +196,42 @@ mod tests {
             assert_eq!(appearance::load(&store).theme, ThemeChoice::Light);
             set_color_scheme(theme::default_scheme(), &store, cx);
             set_theme(ThemeChoice::Dark, &store, cx);
-            assert_eq!(theme::scheme().id, "rusty-teams");
+            assert_eq!(theme::scheme(), theme::default_scheme());
             assert_eq!(theme::shade(), Shade::Dark);
+        });
+    }
+
+    #[cfg(windows)]
+    #[gpui_kit::test]
+    fn changing_glass_and_restoring_a_solid_scheme_updates_the_window_root(
+        cx: &mut TestAppContext,
+    ) {
+        let _theme_state = theme_state();
+        let store = Store::open_in_memory().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            install(&store, cx);
+            theme::set_thread_scheme(None);
+            theme::set_thread_shade(None);
+            let glass = theme::scheme_by_id("clear-glass").unwrap();
+            set_color_scheme(glass, &store, cx);
+            let zero = theme::glass::Transparency::from_percent(0).unwrap();
+            super::set_transparency(zero, &store, cx);
+            assert_eq!(appearance::load(&store).transparency, zero);
+            let background = |cx: &gpui_kit::App| {
+                gpui_kit::component::Theme::global(cx)
+                    .tokens
+                    .background
+                    .background
+            };
+            assert!(background(cx).as_solid().is_none());
+            set_color_scheme(theme::scheme_by_id("rusty-teams").unwrap(), &store, cx);
+            assert_eq!(background(cx).as_solid(), Some(theme::background()));
+            set_color_scheme(glass, &store, cx);
+            set_theme(ThemeChoice::HighContrast, &store, cx);
+            assert_eq!(background(cx).as_solid(), Some(theme::background()));
+            set_theme(ThemeChoice::Dark, &store, cx);
+            set_color_scheme(theme::default_scheme(), &store, cx);
         });
     }
 

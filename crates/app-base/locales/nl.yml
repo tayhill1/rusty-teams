@@ -242,6 +242,10 @@ settings:
   appearance:
     color_scheme: Kleurenschema
     color_scheme_detail: De kleuren voor Rusty Teams
+    glass_transparency: "Venstertransparantie"
+    glass_transparency_detail: "Kies hoeveel van het bureaublad zichtbaar is door het glas."
+    glass_blur: "Achtergrond vervagen"
+    glass_blur_detail: "Vervaag de vensters en de bureaubladachtergrond achter het glas."
     theme: Thema
     theme_detail: Het thema voor Teams
     theme_follow_os: Thema van het besturingssysteem volgen

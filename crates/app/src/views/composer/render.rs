@@ -954,7 +954,8 @@ impl Render for Composer {
                             .relative()
                             .w_full()
                             .rounded(px(12.))
-                            .bg(theme::surface_raised())
+                            .bg(theme::glass::field())
+                            .shadow(theme::glass::rim())
                             .border_1()
                             .border_color(if focused {
                                 theme::accent()

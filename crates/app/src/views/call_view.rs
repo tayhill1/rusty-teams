@@ -1656,7 +1656,7 @@ pub fn render_call_view(
     // Teams: the side panels never take width from it.
     let toolbar = header
         .debug_selector(|| "shell/islands/main/call-header".into())
-        .bg(theme::surface())
+        .bg(theme::glass::panel())
         .when(!fullscreen, |toolbar| toolbar.rounded(px(10.)));
     // In full screen, moving over the stage brings the hidden toolbar back,
     // as before the toolbar moved above the side panels.
@@ -1667,7 +1667,7 @@ pub fn render_call_view(
         .min_w_0()
         .h_full()
         .overflow_hidden()
-        .bg(theme::surface())
+        .bg(theme::glass::panel())
         .when(!fullscreen, |column| column.rounded(px(10.)))
         .when(fullscreen, |column| {
             column.on_mouse_move(move |_, _, cx| {
@@ -1886,7 +1886,7 @@ pub fn side_panel(
         .min_w_0()
         .rounded(px(10.))
         .overflow_hidden()
-        .bg(theme::surface())
+        .bg(theme::glass::panel())
         .child(
             h_flex()
                 .w_full()

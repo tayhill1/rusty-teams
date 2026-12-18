@@ -255,6 +255,10 @@ settings:
   appearance:
     color_scheme: Esquema de cores
     color_scheme_detail: As cores a serem usadas no Rusty Teams
+    glass_transparency: "Transparência da janela"
+    glass_transparency_detail: "Escolha quanto da área de trabalho aparece através do vidro."
+    glass_blur: "Desfocar plano de fundo"
+    glass_blur_detail: "Desfoque as janelas e o papel de parede atrás do vidro."
     theme: Tema
     theme_detail: O tema a ser usado no Teams
     theme_follow_os: Seguir o tema do sistema operacional

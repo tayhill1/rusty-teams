@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Farbschema
     color_scheme_detail: Die Farben für Rusty Teams
+    glass_transparency: "Fenstertransparenz"
+    glass_transparency_detail: "Wähle, wie viel vom Desktop durch das Glas sichtbar ist."
+    glass_blur: "Hintergrund weichzeichnen"
+    glass_blur_detail: "Zeigt Fenster und den Desktop hinter dem Glas unscharf an."
     theme: Design
     theme_detail: Das Design für Teams
     theme_follow_os: Systemdesign folgen

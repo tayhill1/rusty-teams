@@ -217,6 +217,9 @@ fn search_box(
         .overflow_hidden()
         .rounded(px(6.))
         .bg(theme::surface())
+        .when(theme::glass::active(), |search| {
+            search.bg(theme::glass::field()).shadow(theme::glass::rim())
+        })
         .cursor_pointer()
         .text_size(px(12.))
         .text_color(theme::text_muted())
@@ -324,7 +327,7 @@ impl RenderOnce for TitleBarRow {
             .on_close_window(move |event, window, cx| on_close(event, window, cx))
             .h(px(TITLE_BAR_HEIGHT))
             .border_b_0()
-            .bg(theme::background())
+            .bg(theme::glass::title_bar())
             .child(row);
         let on_search = self.on_search;
         div()
@@ -400,7 +403,7 @@ mod tests {
     #[gpui_kit::test]
     fn title_bar_controls_stay_out_of_the_caption(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        cx.update(crate::theme::apply);
+        cx.update(|cx| crate::theme::apply(cx, Default::default()));
         let caption = Rc::new(RefCell::new(None));
         let restarts = Rc::new(Cell::new(0));
         let (_, window_cx) = cx.add_window_view({

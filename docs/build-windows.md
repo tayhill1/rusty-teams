@@ -2,6 +2,43 @@
 
 Cross-compile from WSL with `cargo-xwin`. Verified 2026-10-07 on `spikes/gpui-list` (gpui-kit 0.7.1, gpui-pre-windows 0.3.8).
 
+## Clear Glass
+
+To try the optional Windows scheme, run the demo and open **Settings → Appearance and accessibility → Color scheme → Clear Glass**. Use the transparency control to adjust the tint and **Blur background** to soften the desktop. Windows transparency effects must be on and high contrast off for these controls to appear.
+
+A plain Cargo build omits the Windows renderer patches. Without `translucent-layers.patch`, overlapping translucent layers can become opaque.
+
+Both the WSL build below and Windows CI apply all files in `scripts/gpui-windows-patches`. For a native x64 build, use PowerShell 7 in a Visual Studio x64 developer shell with Rust, Git and the Windows SDK installed. Start at the repository root. These commands stage a local copy of the Windows renderer so the Cargo registry remains untouched.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$config = 'patch.crates-io.gpui-pre-windows.path="target/gpui-pre-windows"'
+if (!(Test-Path 'target/gpui-pre-windows/Cargo.toml')) {
+    $meta = cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc | ConvertFrom-Json -AsHashtable
+    $crate = $meta.packages | Where-Object { $_.name -eq 'gpui-pre-windows' } | Select-Object -First 1
+    if (!$crate.manifest_path) { throw 'Missing GPUI Windows dependency' }
+    New-Item -ItemType Directory -Force -Path target | Out-Null
+    Copy-Item -LiteralPath (Split-Path $crate.manifest_path) -Destination 'target/gpui-pre-windows' -Recurse
+    foreach ($patch in Get-ChildItem scripts/gpui-windows-patches/*.patch) {
+        git apply --directory=target/gpui-pre-windows $patch.FullName
+    }
+}
+git apply --reverse --check --directory=target/gpui-pre-windows scripts/gpui-windows-patches/translucent-layers.patch
+$flags = $env:RUSTFLAGS
+try {
+    $env:RUSTFLAGS = '-C target-feature=-crt-static'
+    cargo build --release --manifest-path tools/onnxruntime-dll/Cargo.toml
+} finally {
+    $env:RUSTFLAGS = $flags
+}
+$env:CALLING_ONNXRUNTIME_DLL = "$PWD\tools\onnxruntime-dll\target\release\onnxruntime.dll"
+cargo build --release -p app --config $config
+& .\target\release\teams.exe --demo --open-conversation demo-chat-atlas
+```
+
+The reverse check verifies that the patch is already present. For a staged copy from before this change, run `git apply --directory=target/gpui-pre-windows scripts/gpui-windows-patches/translucent-layers.patch` once. The local Cargo override removes the registry source and checksum for this one dependency in `Cargo.lock`. Keep the original registry entry when sharing the source.
+
 ## Commands
 
 | Step | Command |

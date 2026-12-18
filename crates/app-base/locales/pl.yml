@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Schemat kolorów
     color_scheme_detail: Kolory używane w Rusty Teams
+    glass_transparency: "Przezroczystość okna"
+    glass_transparency_detail: "Wybierz, jak bardzo pulpit ma być widoczny przez szkło."
+    glass_blur: "Rozmyj tło"
+    glass_blur_detail: "Rozmyj okna i tapetę za szkłem."
     theme: Motyw
     theme_detail: Motyw używany w Teams
     theme_follow_os: Zgodnie z motywem systemu

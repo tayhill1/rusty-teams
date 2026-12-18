@@ -1,7 +1,8 @@
 //! Rounded window corners on Linux, where the app draws its own window frame.
 
+use crate::theme::glass;
 use gpui_kit::component::window_corner_radii;
-use gpui_kit::{App, Corners, Pixels, Styled, Window};
+use gpui_kit::{App, Corners, ParentElement, Pixels, Styled, Window, div};
 
 #[cfg(any(target_os = "linux", test))]
 /// GTK 4 windows under libadwaita (`window.csd { border-radius: var(--window-radius) }`,
@@ -35,6 +36,24 @@ fn corner_radius_for(desktop: Option<&str>) -> f32 {
 /// GPUI clips children square, so an element that covers the whole window (a dialog's
 /// dimmed backdrop) takes the frame's rounded corners or its corners show outside them.
 pub trait WindowCorners: Styled + Sized {
+    fn window_surface(self, window: &Window, cx: &App) -> Self
+    where
+        Self: ParentElement,
+    {
+        let surface = self.bg(glass::window_tint()).window_corners(window, cx);
+        if glass::active() {
+            surface.children(glass::reflections().map(|fill| {
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(fill)
+                    .window_corners(window, cx)
+            }))
+        } else {
+            surface
+        }
+    }
+
     fn window_corners(self, window: &Window, cx: &App) -> Self {
         self.corners(window_corner_radii(window, cx))
     }

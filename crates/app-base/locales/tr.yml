@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Renk şeması
     color_scheme_detail: Rusty Teams için kullanılacak renkler
+    glass_transparency: "Pencere saydamlığı"
+    glass_transparency_detail: "Masaüstünün camın arkasından ne kadar görüneceğini seçin."
+    glass_blur: "Arka planı bulanıklaştır"
+    glass_blur_detail: "Camın arkasındaki pencereleri ve duvar kâğıdını bulanıklaştırır."
     theme: Tema
     theme_detail: Teams için kullanılacak tema
     theme_follow_os: İşletim sistemi temasını izle

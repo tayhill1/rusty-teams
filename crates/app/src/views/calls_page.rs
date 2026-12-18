@@ -696,7 +696,8 @@ impl Render for CallsPage {
             .min_w_0()
             .h_full()
             .rounded(px(10.))
-            .bg(theme::surface())
+            .bg(theme::glass::panel())
+            .shadow(theme::glass::rim())
             .overflow_hidden()
             .child(
                 h_flex()

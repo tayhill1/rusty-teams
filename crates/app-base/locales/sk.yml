@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Farebná schéma
     color_scheme_detail: Farby používané v aplikácii Rusty Teams
+    glass_transparency: "Priehľadnosť okna"
+    glass_transparency_detail: "Vyberte, do akej miery bude cez sklo vidieť pracovnú plochu."
+    glass_blur: "Rozmazať pozadie"
+    glass_blur_detail: "Rozmaže okná a tapetu za sklom."
     theme: Téma
     theme_detail: Téma používaná v aplikácii Teams
     theme_follow_os: Prispôsobiť téme operačného systému

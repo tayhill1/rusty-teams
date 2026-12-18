@@ -6,7 +6,6 @@ use super::shortcuts::{ZoomShareIn, ZoomShareOut, ZoomShareReset};
 use crate::app_state::AppState;
 use crate::call::ZoomStep;
 use crate::i18n::tr;
-use crate::theme;
 use crate::window_corners::WindowCorners as _;
 
 pub fn pop_out_title() -> String {
@@ -32,6 +31,8 @@ impl SharePopOutView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        #[cfg(windows)]
+        crate::active_appearance::bind_backdrop(window, cx);
         let app_subscription = cx.observe(&app, |_, _, cx| cx.notify());
         let media_subscription = app
             .read(cx)
@@ -105,8 +106,7 @@ impl Render for SharePopOutView {
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
             .size_full()
-            .bg(theme::background())
-            .window_corners(window, cx)
+            .window_surface(window, cx)
             .on_action(zoom_listener::<ZoomShareIn>(&self.app, ZoomStep::In))
             .on_action(zoom_listener::<ZoomShareOut>(&self.app, ZoomStep::Out))
             .on_action(zoom_listener::<ZoomShareReset>(&self.app, ZoomStep::Reset))

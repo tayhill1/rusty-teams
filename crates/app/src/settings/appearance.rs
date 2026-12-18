@@ -7,7 +7,8 @@ use crate::active_locale;
 use crate::app_state::AppState;
 use crate::appearance::ThemeChoice;
 use crate::i18n::tr;
-use crate::theme::{self, Palette};
+use crate::theme;
+use crate::theme::glass::Transparency;
 use app_base::ui_locale::LocalePreference;
 
 const TILE_WIDTH: f32 = 168.;
@@ -52,7 +53,7 @@ pub fn render(app: &Entity<AppState>, cx: &App) -> Div {
             SharedString::from(format!("settings-color-scheme-{}", scheme.id)),
             scheme.name,
             scheme.id == current.color_scheme.id,
-            scheme_preview(scheme.palette(theme::shade())),
+            scheme_preview(scheme, theme::shade()),
         )
         .on_click(move |_, _, cx| {
             let store = app.read(cx).store.clone();
@@ -69,6 +70,45 @@ pub fn render(app: &Entity<AppState>, cx: &App) -> Div {
             })
         })
         .collect();
+    let effects = theme::glass::active() && theme::glass::transparency_enabled();
+    let transparency = effects.then(|| {
+        let label = |value: Transparency| format!("{}%", value.percent());
+        let choices = Transparency::OPTIONS
+            .into_iter()
+            .map(|value| {
+                let app = app.clone();
+                Choice::new(label(value), current.transparency == value, move |cx| {
+                    let store = app.read(cx).store.clone();
+                    active_appearance::set_transparency(value, &store, cx);
+                })
+            })
+            .collect();
+        control_row(
+            tr("settings.appearance.glass_transparency"),
+            tr("settings.appearance.glass_transparency_detail"),
+            select_with_width(
+                "settings-glass-transparency",
+                label(current.transparency),
+                THEME_SELECT_WIDTH,
+                false,
+                choices,
+            ),
+        )
+    });
+    let blur = (effects && current.transparency.percent() > 0).then(|| {
+        let app = app.clone();
+        super::rows::toggle_row(
+            "settings-glass-blur",
+            tr("settings.appearance.glass_blur"),
+            tr("settings.appearance.glass_blur_detail"),
+            theme::text_muted(),
+            current.blur,
+        )
+        .on_click(move |_, _, cx| {
+            let store = app.read(cx).store.clone();
+            active_appearance::set_glass_blur(!current.blur, &store, cx);
+        })
+    });
     v_flex()
         .w_full()
         .child(caption(&tr("settings.caption.language")))
@@ -102,6 +142,8 @@ pub fn render(app: &Entity<AppState>, cx: &App) -> Div {
             tr("settings.appearance.color_scheme_detail"),
             scheme_tiles,
         ))
+        .children(transparency)
+        .children(blur)
 }
 
 fn choice_group(
@@ -154,7 +196,7 @@ fn tile(id: SharedString, label: &'static str, selected: bool, preview: Div) -> 
         )
 }
 
-fn preview_frame(background: Hsla) -> Div {
+fn preview_frame(background: Background) -> Div {
     div()
         .w_full()
         .h(px(PREVIEW_HEIGHT))
@@ -163,10 +205,17 @@ fn preview_frame(background: Hsla) -> Div {
         .bg(background)
 }
 
-fn scheme_preview(palette: &Palette) -> Div {
+fn scheme_preview(scheme: &theme::ColorScheme, shade: theme::Shade) -> Div {
+    let palette = scheme.palette(shade);
     let fill = |hex: u32| theme::color(hex);
     let bubble = |hex: u32, width: f32| div().w(px(width)).h(px(12.)).rounded(px(6.)).bg(fill(hex));
-    preview_frame(fill(palette.background)).child(
+    let glass = scheme.is_glass() && shade != theme::Shade::HighContrast;
+    let background = if glass {
+        theme::glass::preview(palette)
+    } else {
+        fill(palette.background).into()
+    };
+    preview_frame(background).child(
         h_flex()
             .size_full()
             .p(px(6.))
@@ -192,7 +241,7 @@ fn scheme_preview(palette: &Palette) -> Div {
                     .p(px(8.))
                     .gap(px(6.))
                     .rounded(px(6.))
-                    .bg(fill(palette.surface))
+                    .bg(fill(palette.surface).opacity(if glass { 0.54 } else { 1. }))
                     .child(h_flex().child(bubble(palette.bubble_other, 64.)))
                     .child(
                         h_flex()

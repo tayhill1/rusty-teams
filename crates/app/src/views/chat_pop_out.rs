@@ -8,7 +8,6 @@ use gpui_kit::*;
 use super::conversation::{ConversationView, hosted_conversation};
 use super::image_viewer_host::ImageViewerHost;
 use crate::app_state::{AppState, Selection, selection_title};
-use crate::theme;
 use crate::window_corners::WindowCorners as _;
 
 pub fn pop_out_chat_label() -> String {
@@ -42,6 +41,8 @@ impl ChatPopOutView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        #[cfg(windows)]
+        crate::active_appearance::bind_backdrop(window, cx);
         let closing_chat_id = chat_id.clone();
         window.on_window_should_close(cx, move |_, cx| {
             forget(&closing_chat_id, cx);
@@ -71,8 +72,7 @@ impl Render for ChatPopOutView {
             .relative()
             .size_full()
             .p(px(ISLAND_GAP))
-            .bg(theme::background())
-            .window_corners(window, cx)
+            .window_surface(window, cx)
             .child(hosted_conversation(self.conversation.clone(), cx))
             .child(self.image_viewer.clone())
     }

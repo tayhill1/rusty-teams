@@ -4,6 +4,7 @@ use gpui_kit::component::elevation::{self, Elevation, ElevationTokens};
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::*;
 
+pub mod glass;
 mod schemes;
 
 pub use schemes::{
@@ -56,7 +57,7 @@ pub fn load_fonts(cx: &mut App) {
     let _ = cx.text_system().add_fonts(fonts);
 }
 
-pub fn apply(cx: &mut App) {
+pub fn apply(cx: &mut App, transparency: glass::Transparency) {
     let installed = cx.text_system().all_font_names();
     let mono = MONO_FAMILIES
         .iter()
@@ -77,6 +78,12 @@ pub fn apply(cx: &mut App) {
         theme.radius_lg = px(10.);
         let colors = &mut theme.colors;
         colors.background = color(palette().background);
+        if glass::active() {
+            // The component root paints behind the shell. Keep its solid
+            // representative color for widgets, and tint the window only once.
+            theme.tokens.background.color = colors.background;
+            theme.tokens.background.background = transparency.ground();
+        }
         colors.foreground = color(palette().foreground);
         colors.border = color(palette().border);
         colors.muted = color(palette().border);
@@ -106,7 +113,7 @@ pub fn apply(cx: &mut App) {
         colors.caret = color(palette().accent);
         colors.input = color(palette().border_strong);
         colors.selection = color_with_alpha(palette().selection);
-        colors.title_bar = color(palette().background);
+        colors.title_bar = glass::title_bar();
         colors.title_bar_border = color(palette().border);
         colors.status_bar = color(palette().background);
         colors.status_bar_border = color(palette().border);
@@ -176,7 +183,7 @@ pub trait ElevatedSurface: Styled + Sized {
     }
 
     fn dialog_surface(self) -> Self {
-        self.bg(popup()).shadow(dialog_shadow())
+        self.bg(glass::dialog()).shadow(dialog_shadow())
     }
 
     fn toast_surface(self) -> Self {
@@ -207,11 +214,20 @@ pub fn surface() -> Hsla {
 }
 
 pub fn surface_raised() -> Hsla {
-    color(palette().surface_raised)
+    let fill = color(palette().surface_raised);
+    if glass::active() {
+        fill.opacity(0.31)
+    } else {
+        fill
+    }
 }
 
 pub fn row_hover() -> Hsla {
-    color(palette().row_hover)
+    if glass::active() {
+        text().opacity(0.105)
+    } else {
+        color(palette().row_hover)
+    }
 }
 
 pub fn popup() -> Hsla {
@@ -223,11 +239,20 @@ pub fn popup_hover() -> Hsla {
 }
 
 pub fn reply_surface() -> Hsla {
-    color(palette().reply_surface)
+    let fill = color(palette().reply_surface);
+    if glass::active() {
+        fill.opacity(0.45)
+    } else {
+        fill
+    }
 }
 
 pub fn border() -> Hsla {
-    color(palette().border)
+    if glass::active() {
+        text().opacity(0.14)
+    } else {
+        color(palette().border)
+    }
 }
 
 pub fn selection() -> Hsla {

@@ -382,7 +382,7 @@ fn main() {
             #[cfg(target_os = "linux")]
             gpui_kit::component::preload_window_controls();
             active_locale::install(&store, cx);
-            theme::apply(cx);
+            theme::apply(cx, active_appearance::current(cx).transparency);
             #[cfg(target_os = "macos")]
             app_menu::bind_keys(cx);
             bind_keys(cx);

@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: 配色方案
     color_scheme_detail: Rusty Teams 使用的色彩風格
+    glass_transparency: "視窗透明度"
+    glass_transparency_detail: "選擇透過玻璃能看見多少桌面內容。"
+    glass_blur: "模糊背景"
+    glass_blur_detail: "讓玻璃後方的視窗和桌布呈現模糊效果。"
     theme: 佈景主題
     theme_detail: Teams 使用的外觀主題
     theme_follow_os: 跟隨作業系統主題

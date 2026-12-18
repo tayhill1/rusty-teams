@@ -571,7 +571,7 @@ pub fn people_panel(
             .min_w_0()
             .rounded(px(10.))
             .overflow_hidden()
-            .bg(theme::surface())
+            .bg(theme::glass::panel())
             .child(panel_header(app, model, sections.count))
             .child(with_top_edge(
                 body,

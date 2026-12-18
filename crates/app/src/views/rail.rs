@@ -140,6 +140,8 @@ fn item_element(item: &RailItem, active: bool) -> Stateful<Div> {
     let tooltip = tooltip_text(item);
     let color = if active {
         theme::accent_text()
+    } else if theme::glass::active() {
+        theme::text_strong()
     } else {
         theme::text_muted()
     };
@@ -157,7 +159,11 @@ fn item_element(item: &RailItem, active: bool) -> Stateful<Div> {
         .gap(px(4.))
         .rounded(px(10.))
         .cursor_pointer()
-        .when(active, |button| button.bg(theme::surface_raised()))
+        .when(active, |button| {
+            button
+                .bg(theme::glass::selected())
+                .shadow(theme::glass::rim())
+        })
         .when(!active, |button| {
             button.hover(|button| button.bg(theme::row_hover()))
         })
@@ -293,6 +299,9 @@ impl Render for RailView {
             .debug_selector(|| "shell/islands/rail".into())
             .w(px(RAIL_WIDTH))
             .h_full()
+            .when(theme::glass::active(), |rail| {
+                rail.bg(theme::glass::title_bar())
+            })
             .flex_none()
             .items_center()
             .gap(px(2.))

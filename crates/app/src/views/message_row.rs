@@ -420,11 +420,7 @@ fn bubble(
     let scheduled = matches!(row.delivery, Delivery::Scheduled(_));
     element = element
         .when(!scheduled && jumbo.is_none(), |bubble| {
-            bubble.bg(if own && !failed {
-                theme::bubble_own()
-            } else {
-                theme::bubble_other()
-            })
+            bubble.bg(theme::glass::bubble(own && !failed))
         })
         .when(failed, |bubble| {
             bubble.border_1().border_color(theme::red())

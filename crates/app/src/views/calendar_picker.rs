@@ -40,7 +40,7 @@ pub fn render(app: &Entity<AppState>, cx: &App) -> Div {
         .h_full()
         .border_r_1()
         .border_color(theme::border())
-        .bg(theme::surface())
+        .bg(theme::glass::panel())
         .px(px(12.))
         .py(px(12.))
         .gap(px(4.))

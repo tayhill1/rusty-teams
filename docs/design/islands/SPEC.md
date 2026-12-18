@@ -73,6 +73,8 @@ Gaps between islands use `ISLAND_GAP` only. New screens reuse these constants; t
 
 ## Colour
 
+On Windows the optional Clear Glass scheme uses one neutral window tint across all panes. Use the material helpers in `crates/app-base/src/theme/glass.rs` for panels, fields, bubbles and selected rows. Keep text and media opaque. High Contrast and the original schemes keep solid fills. See [ADR 0051](../../decisions/0051-windows-clear-glass.md).
+
 Use palette roles from `Palette` in `crates/app-base/src/theme/schemes.rs`, exposed as `theme::…` helpers or GPUI theme tokens after `theme::apply`. Views must not hard-code raw hex for product chrome.
 
 Core roles (non-exhaustive; prefer an existing role over inventing a hex):
@@ -92,7 +94,7 @@ Core roles (non-exhaustive; prefer an existing role over inventing a hex):
 | `green`, `red`, `amber`, … | Status semantics already defined on the palette |
 | `accent`, then `avatar_palette` | Calendar colours: Outlook takes `accent`, every further calendar in the calendar list the next palette colour (`theme::calendar_color`) |
 
-Shades: Dark (default), Light, High contrast. Schemes: Rusty Teams and Teams (`SCHEMES` in `schemes.rs`). Changing a hex belongs in the palette / scheme tables, not in a view.
+Shades: Dark (default), Light, High contrast. Schemes: Rusty Teams, Teams and, on Windows, Clear Glass (`SCHEMES` in `schemes.rs`). Changing a hex belongs in the palette / scheme tables, not in a view.
 
 ## Content vs look
 

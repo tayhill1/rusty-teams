@@ -282,6 +282,10 @@ settings:
   appearance:
     color_scheme: 配色
     color_scheme_detail: Rusty Teams で使う色
+    glass_transparency: "ウィンドウの透明度"
+    glass_transparency_detail: "ガラス越しにデスクトップがどの程度見えるかを選択します。"
+    glass_blur: "背景をぼかす"
+    glass_blur_detail: "ガラスの背後にあるウィンドウや壁紙をぼかします。"
     theme: テーマ
     theme_detail: Teams で使うテーマ
     theme_follow_os: オペレーティング システムのテーマに従う

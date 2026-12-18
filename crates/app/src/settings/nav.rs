@@ -90,6 +90,12 @@ fn search_terms(section: SettingsSection) -> Vec<String> {
             tr("settings.appearance.first_day.title"),
             tr("settings.appearance.theme"),
             tr("settings.appearance.color_scheme"),
+            #[cfg(windows)]
+            tr("settings.appearance.glass_transparency"),
+            #[cfg(windows)]
+            tr("settings.appearance.glass_blur"),
+            #[cfg(windows)]
+            "Clear Glass".to_owned(),
         ],
         SettingsSection::Chats => vec![
             tr("settings.chats.density"),
@@ -410,6 +416,12 @@ mod tests {
         assert!(matches(SettingsSection::Calendar, "full view"));
         assert!(!matches(SettingsSection::Appearance, "receipts"));
         assert!(matches(SettingsSection::Appearance, "  "));
+        #[cfg(windows)]
+        assert!(matches(SettingsSection::Appearance, "transparency"));
+        #[cfg(windows)]
+        assert!(matches(SettingsSection::Appearance, "glass"));
+        #[cfg(windows)]
+        assert!(matches(SettingsSection::Appearance, "blur"));
         assert_eq!(first_match("noise", true), Some(SettingsSection::Devices));
         assert_eq!(first_match("claude", false), None);
         assert_eq!(first_match("xyz", true), None);
@@ -447,6 +459,10 @@ mod tests {
             SettingsSection::Appearance => &[
                 "settings.appearance.theme",
                 "settings.appearance.color_scheme",
+                #[cfg(windows)]
+                "settings.appearance.glass_transparency",
+                #[cfg(windows)]
+                "settings.appearance.glass_blur",
             ],
             SettingsSection::Chats => &[
                 "settings.chats.density",

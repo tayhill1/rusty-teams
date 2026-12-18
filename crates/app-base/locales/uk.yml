@@ -299,6 +299,10 @@ settings:
   appearance:
     color_scheme: Колірна схема
     color_scheme_detail: Кольори для Rusty Teams
+    glass_transparency: "Прозорість вікна"
+    glass_transparency_detail: "Виберіть, наскільки добре крізь скло видно робочий стіл."
+    glass_blur: "Розмити тло"
+    glass_blur_detail: "Розмити вікна та шпалери за склом."
     theme: Тема
     theme_detail: Тема для Teams
     theme_follow_os: Як в операційній системі
