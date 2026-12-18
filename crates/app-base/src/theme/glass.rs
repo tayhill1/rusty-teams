@@ -16,12 +16,14 @@ pub struct Transparency(u8);
 
 impl Default for Transparency {
     fn default() -> Self {
-        Self::OPTIONS[2]
+        Self::OPTIONS[1]
     }
 }
 
 impl Transparency {
-    pub const OPTIONS: [Self; 4] = [Self(0), Self(45), Self(65), Self(80)];
+    pub const OPTIONS: [Self; 5] = [Self(0), Self(35), Self(45), Self(65), Self(80)];
+
+    pub const OPAQUE: Self = Self(0);
 
     pub fn from_percent(percent: u8) -> Option<Self> {
         Self::OPTIONS.into_iter().find(|choice| choice.0 == percent)
@@ -32,7 +34,7 @@ impl Transparency {
     }
 
     fn enabled(self) -> bool {
-        self.0 > 0 && active() && transparency_enabled()
+        self.0 > 0 && active()
     }
 
     pub fn backdrop(self, blur: bool) -> WindowBackgroundAppearance {
@@ -65,6 +67,9 @@ pub fn transparency_enabled() -> bool {
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
     use windows::core::w;
 
+    if !crate::notify::platform::direct_composition_enabled() {
+        return false;
+    }
     let mut enabled = 0u32;
     let mut size = std::mem::size_of_val(&enabled) as u32;
     // A missing preference is the Windows default (effects on).
@@ -256,7 +261,7 @@ mod tests {
                 }
                 assert_eq!(super::super::text().a, 1.);
                 for choice in Transparency::OPTIONS {
-                    let translucent = glass && choice.percent() != 0 && transparency_enabled();
+                    let translucent = glass && choice.percent() != 0;
                     assert_eq!(
                         choice.backdrop(true) == WindowBackgroundAppearance::Blurred,
                         translucent

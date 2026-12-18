@@ -70,7 +70,7 @@ pub fn render(app: &Entity<AppState>, cx: &App) -> Div {
             })
         })
         .collect();
-    let effects = theme::glass::active() && theme::glass::transparency_enabled();
+    let effects = theme::glass::active() && active_appearance::system(cx).transparency;
     let transparency = effects.then(|| {
         let label = |value: Transparency| format!("{}%", value.percent());
         let choices = Transparency::OPTIONS

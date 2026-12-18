@@ -4,7 +4,7 @@ Cross-compile from WSL with `cargo-xwin`. Verified 2026-10-07 on `spikes/gpui-li
 
 ## Clear Glass
 
-To try the optional Windows scheme, run the demo and open **Settings → Appearance and accessibility → Color scheme → Clear Glass**. Use the transparency control to adjust the tint and **Blur background** to soften the desktop. Windows transparency effects must be on and high contrast off for these controls to appear.
+To try the optional Windows scheme, run the demo and open **Settings → Appearance and accessibility → Color scheme → Clear Glass**. Start at the 35% default, select 65% or 80% for a clearer view, or choose 0% to hide the desktop. **Blur background** softens details behind the window. Windows transparency effects must be on and high contrast off for these controls to appear. They also require DirectComposition. When you return to the app it rechecks Windows preferences.
 
 A plain Cargo build omits the Windows renderer patches. Without `translucent-layers.patch`, overlapping translucent layers can become opaque.
 

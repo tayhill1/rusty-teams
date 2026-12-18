@@ -61,7 +61,11 @@ pub fn native_handle(window: &Window) -> Option<NativeHandle> {
 }
 
 pub fn window_transparency_available(_window: &Window) -> bool {
-    // GPUI then renders into an opaque hwnd swap chain without alpha.
+    direct_composition_enabled()
+}
+
+pub(crate) fn direct_composition_enabled() -> bool {
+    // GPUI otherwise renders into an opaque HWND swap chain without alpha.
     !std::env::var("GPUI_DISABLE_DIRECT_COMPOSITION")
         .is_ok_and(|value| value == "true" || value == "1")
 }

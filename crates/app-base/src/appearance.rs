@@ -103,6 +103,7 @@ impl ThemeChoice {
 pub struct SystemTheme {
     pub dark: bool,
     pub high_contrast: bool,
+    pub transparency: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -305,7 +306,7 @@ mod tests {
     fn glass_transparency_is_bounded_and_old_profiles_keep_their_scheme() {
         let legacy = parse("color_scheme=rusty-teams\ntheme=light");
         assert_eq!(legacy.color_scheme.id, "rusty-teams");
-        assert_eq!(legacy.transparency.percent(), 65);
+        assert_eq!(legacy.transparency.percent(), 35);
         assert!(!serialize(&legacy).contains("glass_"));
         for value in ["-1", "50", "255", "broken"] {
             assert_eq!(
@@ -328,6 +329,7 @@ mod tests {
         let system = SystemTheme {
             dark: true,
             high_contrast: true,
+            ..Default::default()
         };
         for theme in ThemeChoice::ALL {
             let settings = AppearanceSettings {
@@ -386,12 +388,14 @@ mod tests {
         let dark = SystemTheme {
             dark: true,
             high_contrast: false,
+            ..Default::default()
         };
         assert_eq!(follow.shade(dark), Shade::Dark);
         assert_eq!(follow.shade(SystemTheme::default()), Shade::Light);
         let forced = SystemTheme {
             dark: false,
             high_contrast: true,
+            ..Default::default()
         };
         assert_eq!(follow.shade(forced), Shade::HighContrast);
         assert_eq!(ThemeChoice::Light.shade(dark), Shade::Light);

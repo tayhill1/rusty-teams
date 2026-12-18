@@ -20,6 +20,7 @@ pub fn system_theme(appearance: WindowAppearance) -> SystemTheme {
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         ),
         high_contrast: appearance::system_high_contrast(),
+        transparency: theme::glass::transparency_enabled(),
     }
 }
 
@@ -35,11 +36,16 @@ pub fn install(store: &Store, cx: &mut App) {
 /// Only regular content windows opt in. Notifications and screen-share overlays
 /// use their own transparent windows and must keep their original composition.
 #[cfg(windows)]
-pub fn bind_backdrop(window: &mut Window, cx: &mut App) {
-    let backdrop = |cx: &App| {
-        let appearance = current(cx);
-        appearance.transparency.backdrop(appearance.blur)
-    };
+pub fn bind_backdrop<T: 'static>(window: &mut Window, cx: &mut Context<T>) {
+    // Windows can change high contrast or transparency without changing
+    // light/dark mode, in which case GPUI sends no appearance notification.
+    cx.observe_window_activation(window, |_, window, cx| {
+        if window.is_window_active() {
+            system_appearance_changed(window.appearance(), cx);
+        }
+    })
+    .detach();
+    let backdrop = |cx: &App| transparency(cx).backdrop(current(cx).blur);
     let applied = std::cell::Cell::new(backdrop(cx));
     window.set_background_appearance(applied.get());
     window
@@ -58,7 +64,15 @@ pub fn current(cx: &App) -> AppearanceSettings {
         .unwrap_or_default()
 }
 
-fn system(cx: &App) -> SystemTheme {
+pub fn transparency(cx: &App) -> theme::glass::Transparency {
+    if system(cx).transparency {
+        current(cx).transparency
+    } else {
+        theme::glass::Transparency::OPAQUE
+    }
+}
+
+pub fn system(cx: &App) -> SystemTheme {
     cx.try_global::<ActiveAppearance>()
         .map(|active| active.system)
         .unwrap_or_default()
@@ -74,10 +88,10 @@ fn restyle(cx: &mut App) {
     let active = cx.global::<ActiveAppearance>();
     let shade = active.settings.shade(active.system);
     let scheme = active.settings.color_scheme.id;
-    if theme::scheme().id != scheme || theme::shade() != shade {
+    if theme::scheme().id != scheme || theme::shade() != shade || theme::glass::active() {
         theme::set_active_scheme(scheme);
         theme::set_active_shade(shade);
-        theme::apply(cx, current(cx).transparency);
+        theme::apply(cx, transparency(cx));
     }
     cx.refresh_windows();
 }
@@ -97,7 +111,7 @@ pub fn set_transparency(transparency: theme::glass::Transparency, store: &Store,
         ..current(cx)
     };
     store_settings(settings, store, cx);
-    theme::apply(cx, transparency);
+    restyle(cx);
 }
 
 pub fn set_glass_blur(blur: bool, store: &Store, cx: &mut App) {
@@ -122,7 +136,10 @@ pub fn set_theme(choice: ThemeChoice, store: &Store, cx: &mut App) {
 }
 
 pub fn system_appearance_changed(appearance: WindowAppearance, cx: &mut App) {
-    let system = system_theme(appearance);
+    apply_system_theme(system_theme(appearance), cx);
+}
+
+fn apply_system_theme(system: SystemTheme, cx: &mut App) {
     if cx.try_global::<ActiveAppearance>().is_none() || self::system(cx) == system {
         return;
     }
@@ -215,15 +232,49 @@ mod tests {
             theme::set_thread_shade(None);
             let glass = theme::scheme_by_id("clear-glass").unwrap();
             set_color_scheme(glass, &store, cx);
-            let zero = theme::glass::Transparency::from_percent(0).unwrap();
-            super::set_transparency(zero, &store, cx);
-            assert_eq!(appearance::load(&store).transparency, zero);
             let background = |cx: &gpui_kit::App| {
                 gpui_kit::component::Theme::global(cx)
                     .tokens
                     .background
                     .background
             };
+            let enabled = appearance::SystemTheme {
+                dark: true,
+                high_contrast: false,
+                transparency: true,
+            };
+            super::apply_system_theme(enabled, cx);
+            let tinted = background(cx);
+            let choice = current(cx).transparency;
+            let zero = theme::glass::Transparency::OPAQUE;
+            assert_eq!(super::transparency(cx), choice);
+            super::apply_system_theme(
+                appearance::SystemTheme {
+                    transparency: false,
+                    ..enabled
+                },
+                cx,
+            );
+            assert_eq!(super::transparency(cx), zero);
+            assert_eq!(current(cx).transparency, choice);
+            let opaque = background(cx);
+            assert_ne!(opaque, tinted);
+            super::apply_system_theme(enabled, cx);
+            assert_eq!(background(cx), tinted);
+            assert_eq!(super::transparency(cx), choice);
+            super::apply_system_theme(
+                appearance::SystemTheme {
+                    high_contrast: true,
+                    ..enabled
+                },
+                cx,
+            );
+            assert_eq!(theme::shade(), Shade::HighContrast);
+            super::apply_system_theme(enabled, cx);
+            assert_eq!(theme::shade(), Shade::Dark);
+            super::set_transparency(zero, &store, cx);
+            assert_eq!(appearance::load(&store).transparency, zero);
+            assert_eq!(background(cx), opaque);
             assert!(background(cx).as_solid().is_none());
             set_color_scheme(theme::scheme_by_id("rusty-teams").unwrap(), &store, cx);
             assert_eq!(background(cx).as_solid(), Some(theme::background()));
